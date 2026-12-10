@@ -1,39 +1,50 @@
 package dev.fluxlogic;
 
+import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 import net.minecraft.server.MinecraftServer;
 
 final class ReceiverIndex {
-    private static final Map<MinecraftServer, Map<UUID, Set<EndpointEntity>>> SERVERS = new HashMap<>();
+    private static final Map<MinecraftServer, Map<UUID, List<EndpointEntity>>> SERVERS = new HashMap<>();
 
     private ReceiverIndex() {
     }
 
     static void add(MinecraftServer server, UUID network, EndpointEntity endpoint) {
-        SERVERS.computeIfAbsent(server, key -> new HashMap<>())
-                .computeIfAbsent(network, key -> new LinkedHashSet<>()).add(endpoint);
+        Map<UUID, List<EndpointEntity>> networks = SERVERS.computeIfAbsent(server, key -> new HashMap<>());
+        List<EndpointEntity> current = networks.getOrDefault(network, List.of());
+        if (!current.contains(endpoint)) {
+            List<EndpointEntity> updated = new ArrayList<>(current);
+            updated.add(endpoint);
+            networks.put(network, List.copyOf(updated));
+        }
     }
 
     static void remove(MinecraftServer server, UUID network, EndpointEntity endpoint) {
-        Map<UUID, Set<EndpointEntity>> networks = SERVERS.get(server);
+        Map<UUID, List<EndpointEntity>> networks = SERVERS.get(server);
         if (networks == null) {
             return;
         }
-        Set<EndpointEntity> receivers = networks.get(network);
-        if (receivers != null && receivers.remove(endpoint) && receivers.isEmpty()) {
+        List<EndpointEntity> current = networks.get(network);
+        if (current == null || !current.contains(endpoint)) {
+            return;
+        }
+        if (current.size() == 1) {
             networks.remove(network);
+        } else {
+            List<EndpointEntity> updated = new ArrayList<>(current);
+            updated.remove(endpoint);
+            networks.put(network, List.copyOf(updated));
         }
     }
 
     static List<EndpointEntity> receivers(MinecraftServer server, UUID network) {
-        Map<UUID, Set<EndpointEntity>> networks = SERVERS.get(server);
-        return networks == null ? List.of() : List.copyOf(networks.getOrDefault(network, Set.of()));
+        Map<UUID, List<EndpointEntity>> networks = SERVERS.get(server);
+        return networks == null ? List.of() : networks.getOrDefault(network, List.of());
     }
 
     static void clear(MinecraftServer server) {

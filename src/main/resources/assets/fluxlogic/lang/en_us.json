@@ -3,7 +3,7 @@
   "block.fluxlogic.receiver": "Flux Receiver",
   "item.fluxlogic.linker": "Flux Linker",
   "itemGroup.fluxlogic.main": "Flux Logistics",
-  "message.fluxlogic.status": "Network %s · Inventory %s · Buffered items %s",
+  "message.fluxlogic.status": "Network %s · Inventory face %s (%s) · Buffered items %s",
   "message.fluxlogic.unlinked": "Unlinked",
   "message.fluxlogic.denied": "Only the owner can configure this endpoint or use this link.",
   "message.fluxlogic.bound": "Linked to network %s.",
@@ -11,5 +11,11 @@
   "tooltip.fluxlogic.network": "Selected network: %s",
   "tooltip.fluxlogic.linker": "Use on endpoints to link. Sneak-use to select their network.",
   "message.fluxlogic.inventory_absent": "missing",
-  "message.fluxlogic.inventory_present": "connected"
+  "message.fluxlogic.inventory_present": "connected",
+  "direction.fluxlogic.down": "bottom",
+  "direction.fluxlogic.up": "top",
+  "direction.fluxlogic.north": "north",
+  "direction.fluxlogic.south": "south",
+  "direction.fluxlogic.west": "west",
+  "direction.fluxlogic.east": "east"
 }
