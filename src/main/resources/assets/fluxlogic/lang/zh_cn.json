@@ -3,7 +3,7 @@
   "block.fluxlogic.receiver": "通量接收端",
   "item.fluxlogic.linker": "通量绑定器",
   "itemGroup.fluxlogic.main": "通量物流",
-  "message.fluxlogic.status": "网络 %s · 容器%s · 缓存 %s 件",
+  "message.fluxlogic.status": "网络 %s · 容器%s面（%s） · 缓存 %s 件",
   "message.fluxlogic.unlinked": "未绑定",
   "message.fluxlogic.denied": "只有所有者才能配置此端点或使用此绑定记录。",
   "message.fluxlogic.bound": "已绑定网络 %s。",
@@ -11,5 +11,11 @@
   "tooltip.fluxlogic.network": "当前网络：%s",
   "tooltip.fluxlogic.linker": "右键端点进行绑定，潜行右键端点选取网络。",
   "message.fluxlogic.inventory_absent": "未连接",
-  "message.fluxlogic.inventory_present": "已连接"
+  "message.fluxlogic.inventory_present": "已连接",
+  "direction.fluxlogic.down": "底",
+  "direction.fluxlogic.up": "顶",
+  "direction.fluxlogic.north": "北",
+  "direction.fluxlogic.south": "南",
+  "direction.fluxlogic.west": "西",
+  "direction.fluxlogic.east": "东"
 }

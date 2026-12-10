@@ -11,15 +11,18 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemHandlerHelper;
 
 final class EndpointEntity extends BlockEntity {
     private static final int TRANSFER_INTERVAL = 8;
-    private static final int TRANSFER_LIMIT = 16;
+    private static final int TRANSFER_LIMIT = 64;
+    private static final int MAX_BATCHES = 8;
 
     private UUID owner;
     private UUID network;
@@ -136,13 +139,38 @@ final class EndpointEntity extends BlockEntity {
         return worldPosition.relative(getBlockState().getValue(EndpointBlock.FACING));
     }
 
-    IItemHandler attachedInventory() {
-        if (!(level instanceof ServerLevel server) || !server.hasChunkAt(inventoryPos())) {
+    Direction inventorySide() {
+        return getBlockState().getValue(EndpointBlock.FACING).getOpposite();
+    }
+
+    InventoryAccess attachedInventory() {
+        BlockPos pos = inventoryPos();
+        if (!(level instanceof ServerLevel server) || !server.hasChunkAt(pos)) {
             return null;
         }
-        BlockEntity inventory = server.getBlockEntity(inventoryPos());
-        Direction side = getBlockState().getValue(EndpointBlock.FACING).getOpposite();
-        return inventory == null ? null : inventory.getCapability(ForgeCapabilities.ITEM_HANDLER, side).orElse(null);
+
+        BlockPos identity = pos;
+        BlockState state = server.getBlockState(pos);
+        if (state.getBlock() instanceof ChestBlock && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
+            BlockPos otherPos = pos.relative(ChestBlock.getConnectedDirection(state));
+            if (!server.hasChunkAt(otherPos)) {
+                return null;
+            }
+            BlockState other = server.getBlockState(otherPos);
+            if (state.getValue(ChestBlock.TYPE) == ChestType.RIGHT
+                    && other.is(state.getBlock()) && other.getValue(ChestBlock.TYPE) == ChestType.LEFT
+                    && other.getValue(ChestBlock.FACING) == state.getValue(ChestBlock.FACING)) {
+                identity = otherPos;
+            }
+        }
+
+        BlockEntity inventory = server.getBlockEntity(pos);
+        IItemHandler handler = inventory == null ? null
+                : inventory.getCapability(ForgeCapabilities.ITEM_HANDLER, inventorySide()).orElse(null);
+        return handler == null ? null : new InventoryAccess(handler, identity);
+    }
+
+    record InventoryAccess(IItemHandler handler, BlockPos identity) {
     }
 
     static void tickSender(Level level, BlockPos pos, BlockState state, EndpointEntity sender) {
@@ -158,60 +186,82 @@ final class EndpointEntity extends BlockEntity {
             return;
         }
 
-        IItemHandler source = buffer.isEmpty() ? attachedInventory() : null;
-        if (buffer.isEmpty() && (source == null || source.getSlots() == 0)) {
+        InventoryAccess source = attachedInventory();
+        if (buffer.isEmpty() && (source == null || source.handler().getSlots() == 0)) {
             return;
         }
 
         int start = nextReceiver % receivers.size();
+        BlockPos sourcePos = inventoryPos();
         for (int offset = 0; offset < receivers.size(); offset++) {
             int index = (start + offset) % receivers.size();
             EndpointEntity receiver = receivers.get(index);
             if (!(receiver.level instanceof ServerLevel destination)
+                    || receiver.isRemoved() || !network.equals(receiver.network)
                     || !destination.shouldTickBlocksAt(receiver.worldPosition)
-                    || receiver.isRemoved()
-                    || (level == destination && inventoryPos().equals(receiver.inventoryPos()))) {
+                    || (server == destination && sourcePos.equals(receiver.inventoryPos()))) {
                 continue;
             }
-            IItemHandler target = receiver.attachedInventory();
-            if (target == null || target == source) {
+            InventoryAccess target = receiver.attachedInventory();
+            if (target == null || (source != null && (source.handler() == target.handler()
+                    || (server == destination && source.identity().equals(target.identity()))))) {
                 continue;
             }
-            if (buffer.isEmpty()) {
-                extractFor(source, target);
-                if (buffer.isEmpty()) {
-                    continue;
-                }
-            }
-
-            int before = buffer.getCount();
-            buffer = ItemHandlerHelper.insertItemStacked(target, buffer, false);
-            if (buffer.getCount() != before) {
-                nextReceiver = index + 1;
-                setChanged();
+            if (transferTo(source == null ? null : source.handler(), target.handler()) > 0) {
+                nextReceiver = (index + 1) % receivers.size();
                 return;
             }
         }
     }
 
-    private void extractFor(IItemHandler source, IItemHandler target) {
+    int transferTo(IItemHandler source, IItemHandler target) {
+        int moved = 0;
+        int batches = 0;
+        if (!buffer.isEmpty()) {
+            moved = deliverBuffer(target);
+            if (!buffer.isEmpty()) {
+                return moved;
+            }
+            batches++;
+        }
+
+        if (source == null) {
+            return moved;
+        }
         int slots = source.getSlots();
-        for (int offset = 0; offset < slots; offset++) {
-            int slot = (nextSlot + offset) % slots;
-            ItemStack candidate = source.extractItem(slot, TRANSFER_LIMIT, true);
+        int start = slots == 0 ? 0 : nextSlot % slots;
+        for (int offset = 0; offset < slots && moved < TRANSFER_LIMIT && batches < MAX_BATCHES; offset++) {
+            int slot = (start + offset) % slots;
+            ItemStack candidate = source.extractItem(slot, TRANSFER_LIMIT - moved, true);
             if (candidate.isEmpty()) {
                 continue;
             }
-            int accepted = candidate.getCount()
-                    - ItemHandlerHelper.insertItemStacked(target, candidate, true).getCount();
-            if (accepted > 0) {
-                buffer = source.extractItem(slot, accepted, false);
-                if (!buffer.isEmpty()) {
-                    nextSlot = (slot + 1) % slots;
-                    setChanged();
-                    return;
-                }
+            int accepted = candidate.getCount() - ItemHandlerHelper.insertItem(target, candidate, true).getCount();
+            if (accepted <= 0) {
+                continue;
+            }
+            buffer = source.extractItem(slot, accepted, false);
+            if (buffer.isEmpty()) {
+                continue;
+            }
+            nextSlot = (slot + 1) % slots;
+            setChanged();
+            moved += deliverBuffer(target);
+            batches++;
+            if (!buffer.isEmpty()) {
+                break;
             }
         }
+        return moved;
+    }
+
+    private int deliverBuffer(IItemHandler target) {
+        int before = buffer.getCount();
+        buffer = ItemHandlerHelper.insertItem(target, buffer, false);
+        int moved = before - buffer.getCount();
+        if (moved > 0) {
+            setChanged();
+        }
+        return moved;
     }
 }

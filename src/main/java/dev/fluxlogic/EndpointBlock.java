@@ -94,7 +94,8 @@ final class EndpointBlock extends BaseEntityBlock {
         }
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof EndpointEntity endpoint) {
             player.displayClientMessage(Component.translatable("message.fluxlogic.status",
-                    endpoint.networkLabel(), Component.translatable(endpoint.attachedInventory() == null
+                    endpoint.networkLabel(), Component.translatable("direction.fluxlogic." + endpoint.inventorySide().getName()),
+                    Component.translatable(endpoint.attachedInventory() == null
                             ? "message.fluxlogic.inventory_absent" : "message.fluxlogic.inventory_present"),
                     endpoint.bufferCount()), true);
         }
