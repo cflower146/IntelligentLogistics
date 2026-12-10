@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "fluxlogic:block/sender_port",
+    "side": "fluxlogic:block/sender_side",
+    "top": "fluxlogic:block/casing"
+  }
+}

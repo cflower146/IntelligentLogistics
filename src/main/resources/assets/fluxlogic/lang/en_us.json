@@ -1,0 +1,15 @@
+{
+  "block.fluxlogic.sender": "Flux Sender",
+  "block.fluxlogic.receiver": "Flux Receiver",
+  "item.fluxlogic.linker": "Flux Linker",
+  "itemGroup.fluxlogic.main": "Flux Logistics",
+  "message.fluxlogic.status": "Network %s · Inventory %s · Buffered items %s",
+  "message.fluxlogic.unlinked": "Unlinked",
+  "message.fluxlogic.denied": "Only the owner can configure this endpoint or use this link.",
+  "message.fluxlogic.bound": "Linked to network %s.",
+  "message.fluxlogic.cleared": "Selection cleared.",
+  "tooltip.fluxlogic.network": "Selected network: %s",
+  "tooltip.fluxlogic.linker": "Use on endpoints to link. Sneak-use to select their network.",
+  "message.fluxlogic.inventory_absent": "missing",
+  "message.fluxlogic.inventory_present": "connected"
+}

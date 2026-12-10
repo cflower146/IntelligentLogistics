@@ -1,0 +1,27 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="fluxlogic"
+version="1.0.0"
+displayName="Flux Logistics"
+credits="Inspired by Flux Networks (https://github.com/Rubypamattock/flux-networks)."
+description='''
+Wireless item logistics across loaded chunks and dimensions.
+Inspired by the wireless network design of Flux Networks.
+'''
+
+[[dependencies.fluxlogic]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.20.2)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.fluxlogic]]
+modId="forge"
+mandatory=true
+versionRange="[47.1.106,)"
+ordering="NONE"
+side="BOTH"
